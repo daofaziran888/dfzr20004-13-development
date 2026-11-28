@@ -20,6 +20,11 @@ from app.services.ais_track import AisTrackService
 from app.services.incident_log import IncidentLogService
 from app.services.discharge import DischargeService
 from app.services.season_ban import SeasonBanService
+from app.services.waterway_segment import WaterwaySegmentService
+from app.services.clearance_work import ClearanceWorkService
+from app.services.release_application import ReleaseApplicationService
+from app.services.release_receipt import ReleaseReceiptService
+from app.services.shift_approval import ShiftApprovalService
 
 SERVICES: dict[str, BaseModuleService] = {
     "vessel": VesselService(),
@@ -40,6 +45,11 @@ SERVICES: dict[str, BaseModuleService] = {
     "incident_log": IncidentLogService(),
     "discharge": DischargeService(),
     "season_ban": SeasonBanService(),
+    "waterway_segment": WaterwaySegmentService(),
+    "clearance_work": ClearanceWorkService(),
+    "release_application": ReleaseApplicationService(),
+    "release_receipt": ReleaseReceiptService(),
+    "shift_approval": ShiftApprovalService(),
 }
 
 

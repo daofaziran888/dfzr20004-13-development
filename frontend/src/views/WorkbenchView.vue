@@ -6,7 +6,13 @@
         <p class="page-desc">{{ meta.desc }}</p>
       </div>
       <div class="page-actions">
-        <button class="btn primary" data-testid="open-create" type="button" @click="openCreate">
+        <button
+          v-if="!createReadOnly"
+          class="btn primary"
+          data-testid="open-create"
+          type="button"
+          @click="openCreate"
+        >
           登记{{ meta.entity }}
         </button>
         <button class="btn" data-testid="export" type="button" @click="exportRows">
@@ -60,6 +66,7 @@
             >
               {{ action }}
             </button>
+            <span v-if="!meta.actions.length" class="muted">由专属看板出具</span>
           </td>
         </tr>
         <tr v-if="!rows.length">
@@ -141,9 +148,18 @@ const refFieldMap: Record<string, string[]> = {
   ais_track: ['voyage_id', 'vessel_id'],
   incident_log: ['voyage_id', 'route_id'],
   discharge: ['voyage_id', 'cargo_manifest_id'],
-  season_ban: ['route_id'],
+  season_ban: ['route_id', 'segment_id'],
+  waterway_segment: [],
+  clearance_work: ['segment_id', 'incident_log_id'],
+  release_application: [],
+  release_receipt: ['segment_id', 'clearance_work_id', 'release_application_id', 'season_ban_id'],
+  shift_approval: [],
 }
 const refFields = computed(() => refFieldMap[meta.key] ?? [])
+
+// 只读登记模块：凭证只能由专属看板/领域流程出具，工作台不提供通用登记入口
+const readOnlyModules = ['release_receipt']
+const createReadOnly = computed(() => readOnlyModules.includes(meta.key))
 
 // Pipeline 面板
 const pipelineLabels: Record<string, { label: string; path: string }> = {
@@ -153,6 +169,10 @@ const pipelineLabels: Record<string, { label: string; path: string }> = {
   route: { label: '航线安全状态', path: '/api/pipeline/route/' },
   cargo_manifest: { label: '运单装卸核验', path: '/api/pipeline/manifest/' },
 }
+
+// 暂存跨模块流水线查询结果（当前工作台未渲染弹层，仅保留数据与刷新逻辑）
+const pipelineData = ref<unknown>(null)
+const showPipeline = ref(false)
 
 async function loadPipeline(row: EntryRow) {
   const info = pipelineLabels[meta.key]
@@ -189,10 +209,16 @@ async function runAction(action: string, row: EntryRow) {
 
 const stats = computed(() => [
   { label: meta.metrics[0], value: total.value },
-  { label: meta.metrics[1], value: rows.value.filter((row) => row.status === meta.statuses[1]).length },
+  {
+    label: meta.metrics[1],
+    // 两状态模块（如复核回执：有效/已失效）没有「待确认」态，第二张卡按 pending 统计
+    value: meta.statuses.length > 2
+      ? rows.value.filter((row) => row.status === meta.statuses[1]).length
+      : rows.value.filter((row) => row.pending).length,
+  },
   {
     label: meta.metrics[2],
-    value: rows.value.filter((row) => row.status === meta.statuses[meta.statuses.length - 1]).length,
+    value: rows.value.filter((row) => String(row.status) === meta.statuses[meta.statuses.length - 1]).length,
   },
 ])
 const statusSummary = computed(() =>
